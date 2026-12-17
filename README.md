@@ -2,6 +2,8 @@
 
 Veil is a standalone browser app for encrypting and decrypting files locally. It supports any file type and keeps the original filename and MIME type encrypted in the file data, so decryption restores the original name and type.
 
+Live website: https://eemmmmmmmeeeeettttttt.github.io/Encryption_chrome_offline_app__dev__/
+
 ## Run and install in Chrome
 
 To preview it locally, run a static web server from this folder:
