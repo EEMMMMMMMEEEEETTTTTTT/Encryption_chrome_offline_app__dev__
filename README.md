@@ -18,7 +18,7 @@ When Chrome marks the site installable, select **Install app** in the page heade
 
 Choose **Encrypt files** or **Decrypt files**, add one or more files, and enter a custom passphrase if you want one. Leave the field blank to use the shared default `veil-public-default-v1`; if you enter a custom passphrase, you must remember it to decrypt those files. The built-in default is visible in the public app source, so it is not secret and must not be used for sensitive files. It can be changed by editing `DEFAULT_PASSPHRASE` in `index.html`; changing it makes files encrypted with the previous default impossible to decrypt with the new version unless you restore the old value.
 
-For custom encryption, confirm your passphrase before starting. Download each completed file from its result row.
+To unlock files, choose **Unlock / decrypt**, select a `.encrypted` file made by Veil, and use the same passphrase that encrypted it. Files encrypted by other applications require that application's format and key, and are not compatible with Veil. For custom encryption, confirm your passphrase before starting. Download each completed file from its result row.
 
 Encrypted files are saved with the `.encrypted` suffix. Keep the encrypted file and remember the passphrase: Veil does not store or recover passphrases. Encryption and decryption happen in the browser; files are not uploaded.
 

@@ -170,6 +170,8 @@
       }
 
       .panel-content { padding: clamp(18px, 4vw, 30px); }
+      .mode-help { margin: 0 0 18px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .mode-help code { color: var(--accent); }
 
       .drop-zone {
         display: grid;
@@ -374,9 +376,10 @@
       <section class="workspace" aria-label="File encryption tool">
         <div class="mode-switch" role="group" aria-label="Choose an action">
           <button class="mode-button" id="encryptMode" type="button" aria-pressed="true">Encrypt files</button>
-          <button class="mode-button" id="decryptMode" type="button" aria-pressed="false">Decrypt files</button>
+          <button class="mode-button" id="decryptMode" type="button" aria-pressed="false">Unlock / decrypt</button>
         </div>
         <div class="panel-content">
+          <p class="mode-help">To unlock a file, choose <strong>Unlock / decrypt</strong>, select a Veil <code>.encrypted</code> file, and enter the same passphrase used to encrypt it.</p>
           <div class="drop-zone" id="dropZone">
             <div>
               <div class="upload-icon" aria-hidden="true">
@@ -538,9 +541,9 @@
         elements.dropTitle.textContent = encrypting ? "Drop any file here" : "Drop encrypted files here";
         elements.dropHint.textContent = encrypting
           ? "Any type works — documents, photos, archives, and more"
-          : "Choose files created by Veil to restore their original contents";
+          : "Choose files encrypted by Veil; the original name and file type will be restored";
         elements.fileListTitle.textContent = encrypting ? "Files to encrypt" : "Files to decrypt";
-        elements.processButton.textContent = encrypting ? "Encrypt selected files" : "Decrypt selected files";
+        elements.processButton.textContent = encrypting ? "Encrypt selected files" : "Decrypt / unlock selected files";
         elements.password.autocomplete = encrypting ? "new-password" : "current-password";
         elements.confirmPassword.value = "";
         syncPasswordFields();
