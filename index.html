@@ -68,6 +68,30 @@
       .brand-mark svg { width: 21px; height: 21px; }
       .brand-name { font-size: 15px; font-weight: 700; letter-spacing: .04em; }
       .brand-caption { margin-top: 2px; color: var(--muted); font-size: 12px; }
+      .header-actions { display: flex; align-items: center; gap: 10px; }
+      .offline-badge {
+        display: inline-flex;
+        min-height: 34px;
+        align-items: center;
+        gap: 7px;
+        padding: 0 10px;
+        border: 1px solid #35445a;
+        border-radius: 999px;
+        color: #c3d0df;
+        background: #182232;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .04em;
+        white-space: nowrap;
+      }
+      .offline-badge::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+        content: "";
+      }
+      .offline-badge.is-offline { border-color: #456456; color: var(--accent); background: var(--accent-dark); }
       .install-button[hidden] { display: none; }
       .install-button {
         display: inline-flex;
@@ -286,6 +310,8 @@
       .message { min-height: 18px; margin: 13px 0 0; color: var(--muted); font-size: 12px; }
       .message.error { color: var(--danger); }
       .message.success { color: var(--accent); }
+      .offline-copy { margin: 14px 0 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+      .offline-copy a { color: var(--accent); font-weight: 700; text-underline-offset: 3px; }
 
       .assurance {
         display: grid;
@@ -305,7 +331,11 @@
 
       @media (max-width: 600px) {
         .shell { width: min(100% - 28px, 840px); padding-top: 24px; }
-        header { margin-bottom: 32px; }
+        header { gap: 8px; margin-bottom: 32px; }
+        .header-actions { gap: 6px; }
+        .offline-badge { min-height: 32px; padding: 0 8px; font-size: 9px; }
+        .install-button { min-height: 36px; gap: 5px; padding: 0 9px; font-size: 11px; }
+        .install-button svg { width: 14px; height: 14px; }
         .credentials.with-confirm, .assurance { grid-template-columns: 1fr; }
         .actions { align-items: stretch; flex-direction: column-reverse; }
         .actions .button-primary { width: 100%; }
@@ -326,17 +356,20 @@
           </div>
           <div><div class="brand-name">VEIL</div><div class="brand-caption">Private file encryption</div></div>
         </div>
-        <button class="install-button" id="installButton" type="button" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path>
-          </svg>
-          Install app
-        </button>
+        <div class="header-actions">
+          <span class="offline-badge" id="offlineBadge" role="status">Online · local processing</span>
+          <button class="install-button" id="installButton" type="button" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path>
+            </svg>
+            Install app
+          </button>
+        </div>
       </header>
 
       <p class="eyebrow">Your files stay yours</p>
       <h1>Lock it up.<br>Unlock it anywhere.</h1>
-      <p class="intro">Encrypt any file on your device with a passphrase. No uploads, no accounts, and no changes to your original file.</p>
+      <p class="intro">Files are encrypted on your device and never uploaded. Install once for offline use, or download the standalone HTML app to open without a connection.</p>
 
       <section class="workspace" aria-label="File encryption tool">
         <div class="mode-switch" role="group" aria-label="Choose an action">
@@ -366,11 +399,11 @@
 
           <div class="credentials" id="credentials">
             <div class="field">
-              <label for="password">Passphrase</label>
-              <input id="password" type="password" autocomplete="new-password" placeholder="Enter a strong passphrase">
-              <p class="field-hint">Use a long, unique passphrase. If you lose it, your files cannot be recovered.</p>
+              <label for="password">Custom passphrase (optional)</label>
+              <input id="password" type="password" autocomplete="new-password" placeholder="Leave blank to use the built-in default">
+              <p class="field-hint">Blank uses the shared default in the app source. It is public, not secret, and unsuitable for sensitive files. Use your own passphrase for privacy.</p>
             </div>
-            <div class="field" id="confirmField">
+            <div class="field" id="confirmField" hidden>
               <label for="confirmPassword">Confirm passphrase</label>
               <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter it again">
             </div>
@@ -381,6 +414,7 @@
             <button class="button-primary" id="processButton" type="button">Encrypt selected files</button>
           </div>
           <p class="message" id="message" role="status" aria-live="polite"></p>
+          <p class="offline-copy">Want to use it with no website connection? <a href="./index.html" download="veil-offline.html">Download the standalone offline app</a> and open it in Chrome.</p>
         </div>
       </section>
 
@@ -395,6 +429,7 @@
     <script>
       "use strict";
 
+      const DEFAULT_PASSPHRASE = "veil-public-default-v1";
       const MAGIC = new Uint8Array([0x56, 0x45, 0x49, 0x4c, 0x01, 0x00, 0x00, 0x00]);
       const SALT_LENGTH = 16;
       const IV_LENGTH = 12;
@@ -406,6 +441,7 @@
       const elements = {
         encryptMode: document.getElementById("encryptMode"),
         decryptMode: document.getElementById("decryptMode"),
+        offlineBadge: document.getElementById("offlineBadge"),
         installButton: document.getElementById("installButton"),
         dropZone: document.getElementById("dropZone"),
         dropTitle: document.getElementById("dropTitle"),
@@ -505,13 +541,26 @@
           : "Choose files created by Veil to restore their original contents";
         elements.fileListTitle.textContent = encrypting ? "Files to encrypt" : "Files to decrypt";
         elements.processButton.textContent = encrypting ? "Encrypt selected files" : "Decrypt selected files";
-        elements.credentials.classList.toggle("with-confirm", encrypting);
-        elements.confirmField.hidden = !encrypting;
         elements.password.autocomplete = encrypting ? "new-password" : "current-password";
         elements.confirmPassword.value = "";
+        syncPasswordFields();
         elements.fileInput.value = "";
         clearFiles();
         setMessage("");
+      }
+
+      function syncPasswordFields() {
+        const needsConfirmation = mode === "encrypt" && elements.password.value.length > 0;
+        elements.confirmField.hidden = !needsConfirmation;
+        elements.credentials.classList.toggle("with-confirm", needsConfirmation);
+      }
+
+      function updateOfflineStatus() {
+        const offline = window.location.protocol === "file:" || !navigator.onLine;
+        elements.offlineBadge.textContent = offline
+          ? "Offline · local processing"
+          : "Online · local processing";
+        elements.offlineBadge.classList.toggle("is-offline", offline);
       }
 
       function clearFiles() {
@@ -663,13 +712,12 @@
           setMessage("Secure encryption is unavailable in this browser context. Open this app in a modern browser.", "error");
           return;
         }
-        const passphrase = elements.password.value;
-        if (!passphrase) {
-          setMessage("Enter your passphrase to continue.", "error");
-          elements.password.focus();
-          return;
-        }
-        if (mode === "encrypt" && passphrase !== elements.confirmPassword.value) {
+        const usingDefault = elements.password.value.length === 0;
+        const passphrase = usingDefault ? DEFAULT_PASSPHRASE : elements.password.value;
+        if (mode === "encrypt" && usingDefault && !window.confirm(
+          "This uses the shared built-in passphrase. It is included in the public app source and is not secure for private or sensitive files. Continue?"
+        )) return;
+        if (mode === "encrypt" && !usingDefault && passphrase !== elements.confirmPassword.value) {
           setMessage("The passphrases do not match.", "error");
           elements.confirmPassword.focus();
           return;
@@ -712,12 +760,15 @@
           setMessage(
             failures
               ? `${successCount} completed, ${failures} failed. Check each file for details.`
-              : `Done — ${successCount} file${successCount === 1 ? "" : "s"} ready to download.`,
+              : `Done — ${successCount} file${successCount === 1 ? "" : "s"} ready to download.${usingDefault ? " Shared public default used; do not use for sensitive files." : ""}`,
             failures ? "error" : "success"
           );
         }
       }
 
+      elements.password.addEventListener("input", syncPasswordFields);
+      window.addEventListener("online", updateOfflineStatus);
+      window.addEventListener("offline", updateOfflineStatus);
       elements.encryptMode.addEventListener("click", () => updateMode("encrypt"));
       elements.decryptMode.addEventListener("click", () => updateMode("decrypt"));
       elements.chooseFiles.addEventListener("click", event => {
@@ -765,6 +816,8 @@
         });
       }
 
+      updateOfflineStatus();
+      syncPasswordFields();
       renderFiles();
     </script>
   </body>

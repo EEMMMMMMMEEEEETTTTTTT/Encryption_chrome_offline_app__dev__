@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "veil-shell-v1";
+const CACHE_NAME = "veil-shell-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -33,6 +33,9 @@ self.addEventListener("fetch", event => {
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
 
   event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+
     try {
       const response = await fetch(request);
       if (response.ok) {
@@ -41,8 +44,6 @@ self.addEventListener("fetch", event => {
       }
       return response;
     } catch (error) {
-      const cached = await caches.match(request);
-      if (cached) return cached;
       if (request.mode === "navigate") {
         const appShell = await caches.match("./index.html");
         if (appShell) return appShell;
