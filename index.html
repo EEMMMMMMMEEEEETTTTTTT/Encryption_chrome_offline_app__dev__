@@ -92,23 +92,6 @@
         content: "";
       }
       .offline-badge.is-offline { border-color: #456456; color: var(--accent); background: var(--accent-dark); }
-      .install-button[hidden] { display: none; }
-      .install-button {
-        display: inline-flex;
-        min-height: 40px;
-        align-items: center;
-        gap: 8px;
-        padding: 0 13px;
-        border: 1px solid #456456;
-        border-radius: 11px;
-        color: var(--accent);
-        background: var(--accent-dark);
-        cursor: pointer;
-        font-size: 12px;
-        font-weight: 700;
-      }
-      .install-button:hover { background: #224b3e; }
-      .install-button svg { width: 16px; height: 16px; }
 
       .eyebrow {
         margin: 0 0 11px;
@@ -134,6 +117,22 @@
         font-size: 15px;
         line-height: 1.7;
       }
+
+      .install-cta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        margin: 0 0 9px;
+        padding: 17px;
+        border: 1px solid #35445a;
+        border-radius: 14px;
+        background: #171e2e;
+      }
+      .install-copy strong { display: block; font-size: 14px; }
+      .install-copy span { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .install-cta .button-primary { flex: 0 0 auto; }
+      .install-help { margin: 0 0 25px; color: var(--muted); font-size: 11px; line-height: 1.6; }
 
       .workspace {
         overflow: hidden;
@@ -336,8 +335,8 @@
         header { gap: 8px; margin-bottom: 32px; }
         .header-actions { gap: 6px; }
         .offline-badge { min-height: 32px; padding: 0 8px; font-size: 9px; }
-        .install-button { min-height: 36px; gap: 5px; padding: 0 9px; font-size: 11px; }
-        .install-button svg { width: 14px; height: 14px; }
+        .install-cta { align-items: stretch; flex-direction: column; gap: 12px; }
+        .install-cta .button-primary { width: 100%; }
         .credentials.with-confirm, .assurance { grid-template-columns: 1fr; }
         .actions { align-items: stretch; flex-direction: column-reverse; }
         .actions .button-primary { width: 100%; }
@@ -360,18 +359,20 @@
         </div>
         <div class="header-actions">
           <span class="offline-badge" id="offlineBadge" role="status">Online · local processing</span>
-          <button class="install-button" id="installButton" type="button" hidden>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path>
-            </svg>
-            Install app
-          </button>
         </div>
       </header>
 
       <p class="eyebrow">Your files stay yours</p>
       <h1>Lock it up.<br>Unlock it anywhere.</h1>
       <p class="intro">Files are encrypted on your device and never uploaded. Install Veil from Chrome once; the installed app works offline after its first launch.</p>
+      <section class="install-cta" aria-label="Install Veil">
+        <div class="install-copy">
+          <strong>Get Veil as an offline Chrome app</strong>
+          <span>Install once, then launch it from Chrome or your apps list. No installer file or account needed.</span>
+        </div>
+        <button class="button-primary" id="installButton" type="button">Install Veil in Chrome</button>
+      </section>
+      <p class="install-help" id="installHelp" role="status">If Chrome doesn’t show an install prompt, open its menu (⋮) and choose <strong>Install Veil</strong>. Open the installed app once while online; it will then work offline.</p>
 
       <section class="workspace" aria-label="File encryption tool">
         <div class="mode-switch" role="group" aria-label="Choose an action">
@@ -446,6 +447,7 @@
         decryptMode: document.getElementById("decryptMode"),
         offlineBadge: document.getElementById("offlineBadge"),
         installButton: document.getElementById("installButton"),
+        installHelp: document.getElementById("installHelp"),
         dropZone: document.getElementById("dropZone"),
         dropTitle: document.getElementById("dropTitle"),
         dropHint: document.getElementById("dropHint"),
@@ -564,6 +566,12 @@
           ? "Offline · local processing"
           : "Online · local processing";
         elements.offlineBadge.classList.toggle("is-offline", offline);
+      }
+
+      function showInstalledState() {
+        elements.installButton.textContent = "Veil is installed";
+        elements.installButton.disabled = true;
+        elements.installHelp.textContent = "This is the installed Veil app. It works offline after its first launch.";
       }
 
       function clearFiles() {
@@ -800,19 +808,26 @@
       window.addEventListener("beforeinstallprompt", event => {
         event.preventDefault();
         installPrompt = event;
-        elements.installButton.hidden = false;
       });
       elements.installButton.addEventListener("click", async () => {
-        if (!installPrompt) return;
-        installPrompt.prompt();
-        await installPrompt.userChoice;
+        if (!installPrompt) {
+          elements.installHelp.textContent = "In Chrome, open the ⋮ menu and choose Install Veil. After installing, open the app once while online to make it available offline.";
+          return;
+        }
+        const prompt = installPrompt;
         installPrompt = null;
-        elements.installButton.hidden = true;
+        await prompt.prompt();
+        const choice = await prompt.userChoice;
+        if (choice.outcome === "accepted") showInstalledState();
+        else elements.installHelp.textContent = "Installation was canceled. You can install Veil later from Chrome’s ⋮ menu → Install Veil.";
       });
       window.addEventListener("appinstalled", () => {
         installPrompt = null;
-        elements.installButton.hidden = true;
+        showInstalledState();
       });
+      if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) {
+        showInstalledState();
+      }
       if ("serviceWorker" in navigator && window.isSecureContext) {
         navigator.serviceWorker.register("./service-worker.js").catch(error => {
           console.error("Veil could not enable offline support:", error);

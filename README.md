@@ -14,7 +14,7 @@ python3 -m http.server 8080
 
 Open `http://localhost:8080` in Chrome. For a live website, publish these files to any static web host with HTTPS. Chrome only allows PWA installation and service workers on HTTPS or localhost; opening `index.html` directly still works for file encryption but does not enable installation.
 
-When Chrome marks the site installable, select **Install app** in the page header (or use Chrome's **Install Veil** menu item). Open the installed app once while online. The service worker caches the app shell and serves it cache-first, so the installed Chrome app can open without contacting the website; no separate HTML file is needed.
+Click the prominent **Install Veil in Chrome** button (or use Chrome's **Install Veil** menu item). Open the installed app once while online. The service worker caches the app shell and serves it cache-first, so the installed Chrome app can open without contacting the website; no separate HTML file is needed.
 
 Choose **Encrypt files** or **Decrypt files**, add one or more files, and enter a custom passphrase if you want one. Leave the field blank to use the shared default `veil-public-default-v1`; if you enter a custom passphrase, you must remember it to decrypt those files. The built-in default is visible in the public app source, so it is not secret and must not be used for sensitive files. It can be changed by editing `DEFAULT_PASSPHRASE` in `index.html`; changing it makes files encrypted with the previous default impossible to decrypt with the new version unless you restore the old value.
 
