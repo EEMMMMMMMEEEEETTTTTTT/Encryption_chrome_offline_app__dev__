@@ -277,6 +277,28 @@
       .file-state.error { color: var(--danger); }
       .file-state.ready { color: var(--accent); }
       .file-row .download-link { min-height: 34px; padding: 0 11px; font-size: 11px; }
+      .file-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+      .file-actions .button-secondary, .file-actions .download-link { min-height: 34px; padding: 0 11px; font-size: 11px; }
+      .preview-dialog {
+        width: min(94vw, 900px);
+        max-width: 900px;
+        max-height: 90vh;
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        color: var(--text);
+        background: var(--panel);
+        box-shadow: 0 24px 70px #080b12aa;
+      }
+      .preview-dialog::backdrop { background: #080b12cc; }
+      .preview-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+      .preview-title { overflow: hidden; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+      .preview-content { display: grid; max-height: calc(90vh - 60px); padding: 18px; place-items: center; overflow: auto; }
+      .preview-content img, .preview-content video { display: block; max-width: 100%; max-height: calc(90vh - 100px); object-fit: contain; }
+      .preview-content audio { width: min(100%, 600px); }
+      .preview-content pre { width: 100%; margin: 0; overflow: auto; color: var(--text); font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .preview-note { color: var(--muted); font-size: 13px; text-align: center; }
 
       .credentials {
         display: grid;
@@ -342,7 +364,7 @@
         .actions .button-primary { width: 100%; }
         .file-row { grid-template-columns: 36px minmax(0, 1fr); }
         .file-state { grid-column: 2; text-align: left; }
-        .file-row .download-link { grid-column: 2; justify-self: start; }
+        .file-actions { grid-column: 2; justify-content: flex-start; }
       }
     </style>
   </head>
@@ -429,6 +451,13 @@
       </section>
       <footer>Keep a copy of your encrypted files and remember your passphrase. Veil cannot recover lost passphrases.</footer>
     </main>
+    <dialog class="preview-dialog" id="previewDialog" aria-labelledby="previewTitle">
+      <div class="preview-header">
+        <div class="preview-title" id="previewTitle"></div>
+        <button class="button-secondary" id="closePreview" type="button" aria-label="Close preview">Close</button>
+      </div>
+      <div class="preview-content" id="previewContent"></div>
+    </dialog>
 
     <script>
       "use strict";
@@ -461,7 +490,11 @@
         password: document.getElementById("password"),
         confirmPassword: document.getElementById("confirmPassword"),
         processButton: document.getElementById("processButton"),
-        message: document.getElementById("message")
+        message: document.getElementById("message"),
+        previewDialog: document.getElementById("previewDialog"),
+        previewTitle: document.getElementById("previewTitle"),
+        previewContent: document.getElementById("previewContent"),
+        closePreview: document.getElementById("closePreview")
       };
 
       let mode = "encrypt";
@@ -518,12 +551,24 @@
 
           row.append(icon, info);
           if (item.url) {
+            const actions = document.createElement("div");
+            actions.className = "file-actions";
+            if (mode === "decrypt" && item.previewable) {
+              const previewButton = document.createElement("button");
+              previewButton.className = "button-secondary";
+              previewButton.type = "button";
+              previewButton.textContent = "Preview";
+              previewButton.setAttribute("aria-label", `Preview ${item.outputName}`);
+              previewButton.addEventListener("click", () => showPreview(item));
+              actions.append(previewButton);
+            }
             const link = document.createElement("a");
             link.className = "download-link";
             link.href = item.url;
             link.download = item.outputName;
             link.textContent = `Download ${item.outputName}`;
-            row.append(link);
+            actions.append(link);
+            row.append(actions);
           } else {
             const state = document.createElement("span");
             state.className = `file-state${item.error ? " error" : item.done ? " ready" : ""}`;
@@ -536,6 +581,7 @@
 
       function updateMode(nextMode) {
         if (processing) return;
+        closePreview();
         mode = nextMode;
         const encrypting = mode === "encrypt";
         elements.encryptMode.setAttribute("aria-pressed", String(encrypting));
@@ -575,6 +621,7 @@
       }
 
       function clearFiles() {
+        closePreview();
         for (const item of files) {
           if (item.url) URL.revokeObjectURL(item.url);
         }
@@ -708,6 +755,45 @@
         return "Something went wrong while processing this file.";
       }
 
+      function getPreviewKind(type) {
+        if (type.startsWith("image/")) return "image";
+        if (type.startsWith("video/")) return "video";
+        if (type.startsWith("audio/")) return "audio";
+        if (type.startsWith("text/") || type === "application/json" || type.endsWith("+json")) return "text";
+        return "";
+      }
+
+      async function showPreview(item) {
+        const kind = getPreviewKind(item.outputType);
+        elements.previewTitle.textContent = item.outputName;
+        elements.previewContent.replaceChildren();
+        if (kind === "text") {
+          const text = document.createElement("pre");
+          text.textContent = await item.outputBlob.text();
+          elements.previewContent.append(text);
+        } else if (kind === "image" || kind === "video" || kind === "audio") {
+          const media = document.createElement(kind === "image" ? "img" : kind);
+          media.src = item.url;
+          if (kind === "image") media.alt = item.outputName;
+          if (kind === "video" || kind === "audio") {
+            media.controls = true;
+            media.preload = "metadata";
+          }
+          elements.previewContent.append(media);
+        } else {
+          const note = document.createElement("p");
+          note.className = "preview-note";
+          note.textContent = "This file type cannot be previewed in the browser. Download it to open it with another app.";
+          elements.previewContent.append(note);
+        }
+        if (!elements.previewDialog.open) elements.previewDialog.showModal();
+      }
+
+      function closePreview() {
+        if (elements.previewDialog.open) elements.previewDialog.close();
+        elements.previewContent.replaceChildren();
+      }
+
       async function processFiles() {
         if (processing) return;
         if (!files.length) {
@@ -753,6 +839,9 @@
                 : await decryptFile(item.file, passphrase);
               item.url = URL.createObjectURL(output.blob);
               item.outputName = output.name;
+              item.outputBlob = output.blob;
+              item.outputType = output.blob.type || "application/octet-stream";
+              item.previewable = Boolean(getPreviewKind(item.outputType));
               item.done = true;
               successCount += 1;
             } catch (error) {
@@ -794,6 +883,10 @@
         event.target.value = "";
       });
       elements.processButton.addEventListener("click", processFiles);
+      elements.closePreview.addEventListener("click", closePreview);
+      elements.previewDialog.addEventListener("click", event => {
+        if (event.target === elements.previewDialog) closePreview();
+      });
       elements.dropZone.addEventListener("dragover", event => {
         event.preventDefault();
         elements.dropZone.classList.add("is-over");
