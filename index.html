@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101522">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <title>Veil — private file encryption</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101522;
+        --panel: #171e2e;
+        --panel-raised: #1d2638;
+        --line: #2b3549;
+        --text: #f3f5fa;
+        --muted: #9da9bc;
+        --accent: #9de3c0;
+        --accent-dark: #193b32;
+        --danger: #ff9a9a;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        color: var(--text);
+        background:
+          radial-gradient(ellipse at 8% 0%, #233147 0, transparent 38rem),
+          var(--bg);
+      }
+
+      button, input { font: inherit; }
+      button { color: inherit; }
+
+      .shell {
+        width: min(100% - 40px, 840px);
+        margin: 0 auto;
+        padding: 38px 0 64px;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 42px;
+      }
+
+      .brand { display: flex; align-items: center; gap: 12px; }
+      .brand-mark {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        place-items: center;
+        border: 1px solid #456456;
+        border-radius: 13px;
+        color: var(--accent);
+        background: var(--accent-dark);
+      }
+
+      .brand-mark svg { width: 21px; height: 21px; }
+      .brand-name { font-size: 15px; font-weight: 700; letter-spacing: .04em; }
+      .brand-caption { margin-top: 2px; color: var(--muted); font-size: 12px; }
+      .install-button[hidden] { display: none; }
+      .install-button {
+        display: inline-flex;
+        min-height: 40px;
+        align-items: center;
+        gap: 8px;
+        padding: 0 13px;
+        border: 1px solid #456456;
+        border-radius: 11px;
+        color: var(--accent);
+        background: var(--accent-dark);
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .install-button:hover { background: #224b3e; }
+      .install-button svg { width: 16px; height: 16px; }
+
+      .eyebrow {
+        margin: 0 0 11px;
+        color: var(--accent);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .16em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        max-width: 660px;
+        margin: 0;
+        font-size: clamp(32px, 6vw, 52px);
+        line-height: 1.08;
+        letter-spacing: -.045em;
+      }
+
+      .intro {
+        max-width: 570px;
+        margin: 16px 0 30px;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.7;
+      }
+
+      .workspace {
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: color-mix(in srgb, var(--panel) 95%, transparent);
+        box-shadow: 0 24px 70px #080b1255;
+      }
+
+      .mode-switch {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+        padding: 7px;
+        border-bottom: 1px solid var(--line);
+        background: #131a28;
+      }
+
+      .mode-button {
+        min-height: 44px;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        color: var(--muted);
+        background: transparent;
+        cursor: pointer;
+        font-weight: 650;
+      }
+
+      .mode-button[aria-pressed="true"] {
+        border-color: #39475c;
+        color: var(--text);
+        background: var(--panel-raised);
+        box-shadow: 0 2px 8px #080b1233;
+      }
+
+      .panel-content { padding: clamp(18px, 4vw, 30px); }
+
+      .drop-zone {
+        display: grid;
+        min-height: 186px;
+        padding: 26px 18px;
+        place-items: center;
+        border: 1px dashed #53627a;
+        border-radius: 16px;
+        text-align: center;
+        background: #131a28;
+        transition: border-color .16s ease, background .16s ease;
+      }
+
+      .drop-zone.is-over {
+        border-color: var(--accent);
+        background: #193028;
+      }
+
+      .upload-icon {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        margin: 0 auto 13px;
+        place-items: center;
+        border: 1px solid #35445a;
+        border-radius: 14px;
+        color: var(--accent);
+        background: #202c3d;
+      }
+
+      .upload-icon svg { width: 21px; height: 21px; }
+      .drop-title { margin: 0; font-size: 15px; font-weight: 650; }
+      .drop-hint { margin: 6px 0 14px; color: var(--muted); font-size: 12px; }
+
+      .button-secondary, .button-primary, .clear-button, .download-link {
+        display: inline-flex;
+        min-height: 40px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 15px;
+        border: 1px solid #3b4960;
+        border-radius: 10px;
+        color: var(--text);
+        background: #222c3e;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 650;
+        text-decoration: none;
+        transition: background .15s ease, transform .15s ease;
+      }
+
+      .button-secondary:hover, .clear-button:hover, .download-link:hover { background: #2a374c; }
+      .button-primary {
+        min-height: 48px;
+        padding: 0 20px;
+        border-color: var(--accent);
+        color: #10251c;
+        background: var(--accent);
+        font-size: 14px;
+      }
+      .button-primary:hover { background: #b4f0d1; transform: translateY(-1px); }
+      button:disabled { opacity: .55; cursor: wait; transform: none; }
+      input[type="file"] { display: none; }
+
+      .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 24px 0 10px;
+      }
+      .section-heading h2 { margin: 0; font-size: 13px; font-weight: 700; }
+      .count { color: var(--muted); font-size: 12px; }
+      .file-list { display: grid; gap: 8px; }
+
+      .file-row {
+        display: grid;
+        grid-template-columns: 38px minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: center;
+        min-height: 64px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #141b29;
+      }
+
+      .file-icon {
+        display: grid;
+        width: 36px;
+        height: 36px;
+        place-items: center;
+        border-radius: 10px;
+        color: #b8c5d8;
+        background: #253044;
+        font-size: 11px;
+        font-weight: 750;
+        text-transform: uppercase;
+      }
+      .file-info { min-width: 0; }
+      .file-name { overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+      .file-meta { margin-top: 4px; color: var(--muted); font-size: 11px; }
+      .file-state { color: var(--muted); font-size: 11px; text-align: right; }
+      .file-state.error { color: var(--danger); }
+      .file-state.ready { color: var(--accent); }
+      .file-row .download-link { min-height: 34px; padding: 0 11px; font-size: 11px; }
+
+      .credentials {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 15px;
+        margin-top: 24px;
+      }
+      .credentials.with-confirm { grid-template-columns: 1fr 1fr; }
+      .field label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 650; }
+      .field input {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 13px;
+        border: 1px solid #3a465b;
+        border-radius: 10px;
+        outline: none;
+        color: var(--text);
+        background: #111724;
+      }
+      .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px #9de3c01c; }
+      .field input::placeholder { color: #738096; }
+      .field-hint { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+
+      .actions {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-top: 24px;
+      }
+      .privacy-note { max-width: 320px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .message { min-height: 18px; margin: 13px 0 0; color: var(--muted); font-size: 12px; }
+      .message.error { color: var(--danger); }
+      .message.success { color: var(--accent); }
+
+      .assurance {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .assurance-item {
+        padding: 14px;
+        border: 1px solid #293348;
+        border-radius: 13px;
+        background: #151c2a;
+      }
+      .assurance-item strong { display: block; font-size: 12px; }
+      .assurance-item span { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      footer { margin-top: 23px; color: #7f8ba0; font-size: 11px; line-height: 1.6; text-align: center; }
+
+      @media (max-width: 600px) {
+        .shell { width: min(100% - 28px, 840px); padding-top: 24px; }
+        header { margin-bottom: 32px; }
+        .credentials.with-confirm, .assurance { grid-template-columns: 1fr; }
+        .actions { align-items: stretch; flex-direction: column-reverse; }
+        .actions .button-primary { width: 100%; }
+        .file-row { grid-template-columns: 36px minmax(0, 1fr); }
+        .file-state { grid-column: 2; text-align: left; }
+        .file-row .download-link { grid-column: 2; justify-self: start; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 10h14v10H5z"></path><path d="M8 10V7a4 4 0 0 1 8 0v3"></path><path d="M12 14v2"></path>
+            </svg>
+          </div>
+          <div><div class="brand-name">VEIL</div><div class="brand-caption">Private file encryption</div></div>
+        </div>
+        <button class="install-button" id="installButton" type="button" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path>
+          </svg>
+          Install app
+        </button>
+      </header>
+
+      <p class="eyebrow">Your files stay yours</p>
+      <h1>Lock it up.<br>Unlock it anywhere.</h1>
+      <p class="intro">Encrypt any file on your device with a passphrase. No uploads, no accounts, and no changes to your original file.</p>
+
+      <section class="workspace" aria-label="File encryption tool">
+        <div class="mode-switch" role="group" aria-label="Choose an action">
+          <button class="mode-button" id="encryptMode" type="button" aria-pressed="true">Encrypt files</button>
+          <button class="mode-button" id="decryptMode" type="button" aria-pressed="false">Decrypt files</button>
+        </div>
+        <div class="panel-content">
+          <div class="drop-zone" id="dropZone">
+            <div>
+              <div class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 16V4"></path><path d="m7 9 5-5 5 5"></path><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"></path>
+                </svg>
+              </div>
+              <p class="drop-title" id="dropTitle">Drop any file here</p>
+              <p class="drop-hint" id="dropHint">Any type works — documents, photos, archives, and more</p>
+              <button class="button-secondary" id="chooseFiles" type="button">Choose files</button>
+              <input id="fileInput" type="file" multiple>
+            </div>
+          </div>
+
+          <div class="section-heading">
+            <h2 id="fileListTitle">Files to encrypt</h2>
+            <span class="count" id="fileCount">No files selected</span>
+          </div>
+          <div class="file-list" id="fileList" aria-live="polite"></div>
+
+          <div class="credentials" id="credentials">
+            <div class="field">
+              <label for="password">Passphrase</label>
+              <input id="password" type="password" autocomplete="new-password" placeholder="Enter a strong passphrase">
+              <p class="field-hint">Use a long, unique passphrase. If you lose it, your files cannot be recovered.</p>
+            </div>
+            <div class="field" id="confirmField">
+              <label for="confirmPassword">Confirm passphrase</label>
+              <input id="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter it again">
+            </div>
+          </div>
+
+          <div class="actions">
+            <div class="privacy-note">Encryption happens entirely in this browser. Your passphrase is never saved or sent anywhere.</div>
+            <button class="button-primary" id="processButton" type="button">Encrypt selected files</button>
+          </div>
+          <p class="message" id="message" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
+      <section class="assurance" aria-label="Encryption details">
+        <div class="assurance-item"><strong>AES-GCM encryption</strong><span>Modern authenticated encryption protects your file contents.</span></div>
+        <div class="assurance-item"><strong>Private by design</strong><span>Files are processed locally and never uploaded.</span></div>
+        <div class="assurance-item"><strong>Name restored on unlock</strong><span>Original filename and file type are protected inside the encrypted data.</span></div>
+      </section>
+      <footer>Keep a copy of your encrypted files and remember your passphrase. Veil cannot recover lost passphrases.</footer>
+    </main>
+
+    <script>
+      "use strict";
+
+      const MAGIC = new Uint8Array([0x56, 0x45, 0x49, 0x4c, 0x01, 0x00, 0x00, 0x00]);
+      const SALT_LENGTH = 16;
+      const IV_LENGTH = 12;
+      const HEADER_LENGTH = MAGIC.length + SALT_LENGTH + IV_LENGTH;
+      const PBKDF2_ITERATIONS = 310000;
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+
+      const elements = {
+        encryptMode: document.getElementById("encryptMode"),
+        decryptMode: document.getElementById("decryptMode"),
+        installButton: document.getElementById("installButton"),
+        dropZone: document.getElementById("dropZone"),
+        dropTitle: document.getElementById("dropTitle"),
+        dropHint: document.getElementById("dropHint"),
+        chooseFiles: document.getElementById("chooseFiles"),
+        fileInput: document.getElementById("fileInput"),
+        fileListTitle: document.getElementById("fileListTitle"),
+        fileCount: document.getElementById("fileCount"),
+        fileList: document.getElementById("fileList"),
+        credentials: document.getElementById("credentials"),
+        confirmField: document.getElementById("confirmField"),
+        password: document.getElementById("password"),
+        confirmPassword: document.getElementById("confirmPassword"),
+        processButton: document.getElementById("processButton"),
+        message: document.getElementById("message")
+      };
+
+      let mode = "encrypt";
+      let files = [];
+      let nextFileId = 0;
+      let processing = false;
+      let installPrompt = null;
+
+      function setMessage(text, kind = "") {
+        elements.message.textContent = text;
+        elements.message.className = `message${kind ? ` ${kind}` : ""}`;
+      }
+
+      function formatSize(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        const units = ["KB", "MB", "GB", "TB"];
+        let size = bytes / 1024;
+        let unit = 0;
+        while (size >= 1024 && unit < units.length - 1) {
+          size /= 1024;
+          unit += 1;
+        }
+        return `${size.toFixed(size < 10 ? 1 : 0)} ${units[unit]}`;
+      }
+
+      function fileExtension(name) {
+        const extension = name.split(".").pop();
+        return name.includes(".") && extension.length <= 5 ? extension : "file";
+      }
+
+      function renderFiles() {
+        elements.fileList.replaceChildren();
+        elements.fileCount.textContent = files.length
+          ? `${files.length} file${files.length === 1 ? "" : "s"} selected`
+          : "No files selected";
+
+        for (const item of files) {
+          const row = document.createElement("div");
+          row.className = "file-row";
+
+          const icon = document.createElement("span");
+          icon.className = "file-icon";
+          icon.textContent = fileExtension(item.file.name);
+
+          const info = document.createElement("div");
+          info.className = "file-info";
+          const name = document.createElement("div");
+          name.className = "file-name";
+          name.textContent = item.file.name;
+          const meta = document.createElement("div");
+          meta.className = "file-meta";
+          meta.textContent = formatSize(item.file.size);
+          info.append(name, meta);
+
+          row.append(icon, info);
+          if (item.url) {
+            const link = document.createElement("a");
+            link.className = "download-link";
+            link.href = item.url;
+            link.download = item.outputName;
+            link.textContent = `Download ${item.outputName}`;
+            row.append(link);
+          } else {
+            const state = document.createElement("span");
+            state.className = `file-state${item.error ? " error" : item.done ? " ready" : ""}`;
+            state.textContent = item.error || (item.done ? "Done" : item.processing ? "Working…" : "Ready");
+            row.append(state);
+          }
+          elements.fileList.append(row);
+        }
+      }
+
+      function updateMode(nextMode) {
+        if (processing) return;
+        mode = nextMode;
+        const encrypting = mode === "encrypt";
+        elements.encryptMode.setAttribute("aria-pressed", String(encrypting));
+        elements.decryptMode.setAttribute("aria-pressed", String(!encrypting));
+        elements.dropTitle.textContent = encrypting ? "Drop any file here" : "Drop encrypted files here";
+        elements.dropHint.textContent = encrypting
+          ? "Any type works — documents, photos, archives, and more"
+          : "Choose files created by Veil to restore their original contents";
+        elements.fileListTitle.textContent = encrypting ? "Files to encrypt" : "Files to decrypt";
+        elements.processButton.textContent = encrypting ? "Encrypt selected files" : "Decrypt selected files";
+        elements.credentials.classList.toggle("with-confirm", encrypting);
+        elements.confirmField.hidden = !encrypting;
+        elements.password.autocomplete = encrypting ? "new-password" : "current-password";
+        elements.confirmPassword.value = "";
+        elements.fileInput.value = "";
+        clearFiles();
+        setMessage("");
+      }
+
+      function clearFiles() {
+        for (const item of files) {
+          if (item.url) URL.revokeObjectURL(item.url);
+        }
+        files = [];
+        renderFiles();
+      }
+
+      function addFiles(fileList) {
+        const additions = Array.from(fileList);
+        if (!additions.length) return;
+        files.push(...additions.map(file => ({ id: nextFileId++, file, done: false, error: "", url: "" })));
+        renderFiles();
+        setMessage("");
+      }
+
+      function concatBytes(...parts) {
+        const length = parts.reduce((total, part) => total + part.length, 0);
+        const output = new Uint8Array(length);
+        let offset = 0;
+        for (const part of parts) {
+          output.set(part, offset);
+          offset += part.length;
+        }
+        return output;
+      }
+
+      async function deriveKey(passphrase, salt) {
+        const material = await crypto.subtle.importKey(
+          "raw",
+          encoder.encode(passphrase),
+          "PBKDF2",
+          false,
+          ["deriveKey"]
+        );
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITERATIONS },
+          material,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+      }
+
+      function makeAad(salt) {
+        return concatBytes(MAGIC, salt);
+      }
+
+      async function encryptFile(file, passphrase) {
+        const salt = crypto.getRandomValues(new Uint8Array(SALT_LENGTH));
+        const iv = crypto.getRandomValues(new Uint8Array(IV_LENGTH));
+        const key = await deriveKey(passphrase, salt);
+        const metadata = encoder.encode(JSON.stringify({
+          name: file.name,
+          type: file.type || "application/octet-stream"
+        }));
+        const fileBytes = new Uint8Array(await file.arrayBuffer());
+        const plaintext = new Uint8Array(4 + metadata.length + fileBytes.length);
+        new DataView(plaintext.buffer).setUint32(0, metadata.length, false);
+        plaintext.set(metadata, 4);
+        plaintext.set(fileBytes, 4 + metadata.length);
+
+        const ciphertext = new Uint8Array(await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv, additionalData: makeAad(salt), tagLength: 128 },
+          key,
+          plaintext
+        ));
+        return new Blob([MAGIC, salt, iv, ciphertext], { type: "application/octet-stream" });
+      }
+
+      function isMagic(bytes) {
+        return MAGIC.every((byte, index) => bytes[index] === byte);
+      }
+
+      function safeFilename(name) {
+        const baseName = name.split(/[\\/]/).pop().replace(/[\u0000-\u001f\u007f]/g, "").trim();
+        return baseName && baseName !== "." && baseName !== ".." ? baseName : "decrypted-file";
+      }
+
+      async function decryptFile(file, passphrase) {
+        if (file.size < HEADER_LENGTH + 16 + 4) {
+          throw new Error("This file is too small to be a valid Veil encrypted file.");
+        }
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (!isMagic(bytes.subarray(0, MAGIC.length))) {
+          throw new Error("This is not a Veil encrypted file.");
+        }
+
+        const salt = bytes.slice(MAGIC.length, MAGIC.length + SALT_LENGTH);
+        const iv = bytes.slice(MAGIC.length + SALT_LENGTH, HEADER_LENGTH);
+        const key = await deriveKey(passphrase, salt);
+        let plaintext;
+        try {
+          plaintext = new Uint8Array(await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv, additionalData: makeAad(salt), tagLength: 128 },
+            key,
+            bytes.subarray(HEADER_LENGTH)
+          ));
+        } catch {
+          throw new Error("Decryption failed. Check the passphrase and make sure the file is intact.");
+        }
+
+        if (plaintext.length < 4) throw new Error("The encrypted file data is incomplete.");
+        const metadataLength = new DataView(plaintext.buffer, plaintext.byteOffset, plaintext.byteLength)
+          .getUint32(0, false);
+        if (metadataLength > plaintext.length - 4) throw new Error("The encrypted file metadata is invalid.");
+
+        let metadata;
+        try {
+          metadata = JSON.parse(decoder.decode(plaintext.subarray(4, 4 + metadataLength)));
+        } catch {
+          throw new Error("The encrypted file metadata is invalid.");
+        }
+        if (!metadata || typeof metadata.name !== "string" || typeof metadata.type !== "string") {
+          throw new Error("The encrypted file metadata is invalid.");
+        }
+
+        const outputName = safeFilename(metadata.name);
+        const content = plaintext.slice(4 + metadataLength);
+        return {
+          blob: new Blob([content], { type: metadata.type || "application/octet-stream" }),
+          name: outputName
+        };
+      }
+
+      function outputNameForEncryption(name) {
+        return `${name}.encrypted`;
+      }
+
+      function readableError(error) {
+        if (error instanceof Error && error.message) return error.message;
+        return "Something went wrong while processing this file.";
+      }
+
+      async function processFiles() {
+        if (processing) return;
+        if (!files.length) {
+          setMessage("Choose at least one file to continue.", "error");
+          return;
+        }
+        const pendingFiles = files.filter(item => !item.done);
+        if (!pendingFiles.length) {
+          setMessage("All selected files are already processed. Download them from the file list.");
+          return;
+        }
+        if (!crypto?.subtle || !crypto.getRandomValues) {
+          setMessage("Secure encryption is unavailable in this browser context. Open this app in a modern browser.", "error");
+          return;
+        }
+        const passphrase = elements.password.value;
+        if (!passphrase) {
+          setMessage("Enter your passphrase to continue.", "error");
+          elements.password.focus();
+          return;
+        }
+        if (mode === "encrypt" && passphrase !== elements.confirmPassword.value) {
+          setMessage("The passphrases do not match.", "error");
+          elements.confirmPassword.focus();
+          return;
+        }
+
+        processing = true;
+        elements.processButton.disabled = true;
+        elements.encryptMode.disabled = true;
+        elements.decryptMode.disabled = true;
+        setMessage(`Processing ${pendingFiles.length} file${pendingFiles.length === 1 ? "" : "s"}…`);
+        let successCount = 0;
+
+        try {
+          for (const item of pendingFiles) {
+            item.error = "";
+            item.done = false;
+            item.processing = true;
+            renderFiles();
+            try {
+              const output = mode === "encrypt"
+                ? { blob: await encryptFile(item.file, passphrase), name: outputNameForEncryption(item.file.name) }
+                : await decryptFile(item.file, passphrase);
+              item.url = URL.createObjectURL(output.blob);
+              item.outputName = output.name;
+              item.done = true;
+              successCount += 1;
+            } catch (error) {
+              item.error = readableError(error);
+            } finally {
+              item.processing = false;
+              renderFiles();
+            }
+          }
+        } finally {
+          processing = false;
+          elements.processButton.disabled = false;
+          elements.encryptMode.disabled = false;
+          elements.decryptMode.disabled = false;
+          const failures = pendingFiles.length - successCount;
+          setMessage(
+            failures
+              ? `${successCount} completed, ${failures} failed. Check each file for details.`
+              : `Done — ${successCount} file${successCount === 1 ? "" : "s"} ready to download.`,
+            failures ? "error" : "success"
+          );
+        }
+      }
+
+      elements.encryptMode.addEventListener("click", () => updateMode("encrypt"));
+      elements.decryptMode.addEventListener("click", () => updateMode("decrypt"));
+      elements.chooseFiles.addEventListener("click", event => {
+        event.stopPropagation();
+        elements.fileInput.click();
+      });
+      elements.dropZone.addEventListener("click", event => {
+        if (event.target !== elements.chooseFiles) elements.fileInput.click();
+      });
+      elements.fileInput.addEventListener("change", event => {
+        addFiles(event.target.files);
+        event.target.value = "";
+      });
+      elements.processButton.addEventListener("click", processFiles);
+      elements.dropZone.addEventListener("dragover", event => {
+        event.preventDefault();
+        elements.dropZone.classList.add("is-over");
+      });
+      elements.dropZone.addEventListener("dragleave", () => elements.dropZone.classList.remove("is-over"));
+      elements.dropZone.addEventListener("drop", event => {
+        event.preventDefault();
+        elements.dropZone.classList.remove("is-over");
+        addFiles(event.dataTransfer.files);
+      });
+
+      window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        installPrompt = event;
+        elements.installButton.hidden = false;
+      });
+      elements.installButton.addEventListener("click", async () => {
+        if (!installPrompt) return;
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+        elements.installButton.hidden = true;
+      });
+      window.addEventListener("appinstalled", () => {
+        installPrompt = null;
+        elements.installButton.hidden = true;
+      });
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        navigator.serviceWorker.register("./service-worker.js").catch(error => {
+          console.error("Veil could not enable offline support:", error);
+        });
+      }
+
+      renderFiles();
+    </script>
+  </body>
+</html>
